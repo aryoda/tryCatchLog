@@ -82,6 +82,40 @@ test_that("tryCatchLog did throw an error", {
 
 
 
+test_that("simpleWarning signaled without muffleWarning restart does not fail when silent.warnings = TRUE", {
+  res <- tryCatchLog(
+    signalCondition(simpleWarning("my simple warning")),
+    silent.warnings = TRUE,
+    warning = function(w) conditionMessage(w)
+  )
+  expect_equal(res, "my simple warning")
+
+  log <- last.tryCatchLog.result()
+  expect_equal(NROW(log), 1)
+  expect_equal(log$severity[1], "WARN")
+  expect_equal(log$msg.text[1], "my simple warning")
+
+  res_trylog <- tryCatch(
+    tryLog(signalCondition(simpleWarning("my simple warning")), silent.warnings = TRUE),
+    warning = function(w) conditionMessage(w)
+  )
+  expect_equal(res_trylog, "my simple warning")
+
+  # When a muffleWarning restart is available, the simpleWarning is muffled silently
+  expect_silent(
+    res_restart <- tryCatchLog({
+      withRestarts(
+        signalCondition(simpleWarning("my muffled simple warning")),
+        muffleWarning = function() NULL
+      )
+      "continued"
+    }, silent.warnings = TRUE)
+  )
+  expect_equal(res_restart, "continued")
+})
+
+
+
 # clean-up test setup ---------------------------------------------------------------------------------------------
 options("tryCatchLog.write.error.dump.file" = FALSE)    # global default setting for all tryCatchLog call params "write.error.dump.file"
 options("tryCatchLog.write.error.dump.folder" = ".")
