@@ -335,7 +335,7 @@ tryCatchLog <- function(expr,
     # Suppresses the warning (logs it only)?
     if (silent.warnings & severity == "WARN") {
       # flog.info("invoked restart")
-      invokeRestart("muffleWarning")           # the warning will NOT bubble up ("propagate") now!
+      try.invoke.restart("muffleWarning")      # the warning will NOT bubble up ("propagate") now!
     } else {
       # The warning bubbles up and the execution resumes only if no warning handler is established
       # higher in the call stack via try or tryCatch
@@ -344,7 +344,7 @@ tryCatchLog <- function(expr,
 
 
     if (silent.messages & inherits(c, "message")) {   # interrupt and user-defined conditions may not be suppressed!
-      invokeRestart("muffleMessage")                  # the message will not bubble up ("propagate") now  but will only be logged
+      try.invoke.restart("muffleMessage")             # the message will not bubble up ("propagate") now  but will only be logged
     } else {
       # Just to make it clear here: The message bubbles up now
     }
@@ -368,4 +368,14 @@ tryCatchLog <- function(expr,
     ...,
     finally = finally
   )
+}
+
+
+
+# Invoke a restart only if it exists on the call stack (conditions signaled via
+# signalCondition() have no muffle restart, so invokeRestart() would error).
+try.invoke.restart <- function(restart.name) {
+  if (!is.null(findRestart(restart.name))) {
+    invokeRestart(restart.name)
+  }
 }

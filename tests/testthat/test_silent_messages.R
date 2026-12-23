@@ -81,3 +81,44 @@ test_that("errors are silent but returned as object of 'try-error' class", {
 test_that("tryCatchLog did throw an error", {
   expect_error(tryCatchLog(log("abc"), error = stop))
 })
+
+
+
+test_that("simpleMessage signaled without muffleMessage restart does not fail when silent.messages = TRUE", {
+  expect_message(
+    res <- tryCatchLog({
+      signalCondition(simpleMessage("my simple message"))
+      "continued"
+    }, silent.messages = TRUE),
+    "my simple message",
+    fixed = TRUE
+  )
+  expect_equal(res, "continued")
+
+  log <- last.tryCatchLog.result()
+  expect_equal(NROW(log), 1)
+  expect_equal(log$severity[1], "INFO")
+  expect_equal(log$msg.text[1], "my simple message")
+
+  expect_message(
+    res_trylog <- tryLog({
+      signalCondition(simpleMessage("my simple message"))
+      "continued"
+    }, silent.messages = TRUE),
+    "my simple message",
+    fixed = TRUE
+  )
+  expect_equal(res_trylog, "continued")
+
+  # When a muffleMessage restart is available, the simpleMessage is muffled silently
+  expect_silent(
+    res_restart <- tryCatchLog({
+      withRestarts(
+        signalCondition(simpleMessage("my muffled simple message")),
+        muffleMessage = function() NULL
+      )
+      "continued"
+    }, silent.messages = TRUE)
+  )
+  expect_equal(res_restart, "continued")
+})
